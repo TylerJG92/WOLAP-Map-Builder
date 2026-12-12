@@ -231,3 +231,6 @@ __marimo__/
 assets/
 output/
 *.pdn
+
+# Local data that is actual game data we do not want to commit. Currently all that is within it is all the Waa information from the data.json file.
+data/dont_commit/
