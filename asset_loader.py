@@ -43,5 +43,5 @@ def get_texture(asset_name: str) -> Texture2D:
 def get_image(asset: Sprite | Texture2D) -> Image.Image:
     return asset.image
 
-def main():
+def load_assets():
     build_dictionaries()
