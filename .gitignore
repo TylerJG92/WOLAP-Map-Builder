@@ -228,9 +228,13 @@ __marimo__/
 .vscode/
 
 # Local map assets and generated images
-assets/
+assets/core
+assets/house
+assets/main_scene
+assets/StreamingAssets
+assets/nocompile/
 output/
 *.pdn
 
 # Local data that is actual game data we do not want to commit. Currently all that is within it is all the Waa information from the data.json file.
-data/dont_commit/
+data/*.json

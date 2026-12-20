@@ -4,7 +4,7 @@ from UnityPy.classes import Sprite, Texture2D
 from pathlib import Path
 from PIL import Image
 
-assets_path = Path("./assets/West of Loathing_Data/")
+assets_path = Path("./assets/")
 assets = load(str(assets_path))
 asset_obj_sprites: dict[str, ObjectReader] = {}
 asset_obj_texture2d: dict[str, ObjectReader] = {}

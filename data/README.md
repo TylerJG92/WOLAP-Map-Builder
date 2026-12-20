@@ -1,0 +1,2 @@
+This file is meant to be used to place all the West of Loathing's Game Data into you can do this by placing the actual Game's Data into the data folder or a custom .json file that contains the same waa data or map icon data as the Game's data.
+>NOTE: If you are using the vanilla data, please make sure the Base game's .json is named `data.json` and the DLC `house.json`
