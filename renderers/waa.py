@@ -62,7 +62,68 @@ def get_assets_image_and_data(Waa_ID: str) -> dict[str, dict]:
             return_dict[element] = internal_dict
     return return_dict
 
-def build_canvas():
+#def get_blank_canvas(Waa_ID) -> Image.Image: #TODO add this funtion to be called by build_canvas now so we can supply a list of Waa_ID we want to call it can unpack it and call this for everything called.
+
+
+def render_parallax(parallax: str, parallax_dict: dict, image_canvas: Image.Image, scale: float) -> None:
+    current_x = 0
+
+    while current_x < image_canvas.width:
+        for img in parallax_dict:
+            img_width, img_height = get_image_dimensions(img)
+        
+            new_width = round(img_width * scale)
+            new_height = round(img_height * scale)
+        
+            resized_img: Image.Image = img.convert("RGBA").resize((new_width, new_height))
+            tinted_img = Image.new("RGBA", resized_img.size, ) #reassigned in the later if statements
+            if parallax == "parallax2":
+                tinted_img = Image.new("RGBA", resized_img.size, (180, 180, 180, 255))
+            if parallax == "parallax1":
+                tinted_img = Image.new("RGBA", resized_img.size, (85, 85, 85, 255))
+            tinted_img.putalpha(resized_img.getchannel("A"))
+        
+            y = 403 - new_height
+        
+            image_canvas.paste(tinted_img, (current_x, y), tinted_img)
+        
+            current_x += new_width
+
+def render_elements(elements: dict, image_canvas: Image.Image, x_scale: float, z_scale: float) -> None:
+
+    sorted_elements = sorted(
+        elements.values(),
+        key=lambda element: float(element["z"]),
+        reverse=True
+    )
+
+    for element in sorted_elements:
+        img = element["image"].convert("RGBA")
+        img_width, img_height = get_image_dimensions(img)
+
+        width = float(element.get("width", 0)) or img_width
+        height = float(element.get("height", 0)) or img_height
+
+        depth = float(element["z"])
+        depth_scale = 0.485 - (depth * 0.00054)
+
+        new_width = round(width * depth_scale)
+        new_height = round(height * depth_scale)
+
+        img = img.resize((new_width, new_height))
+
+        if element.get("flip", 0):
+            img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+        x = round(float(element["x"]) * x_scale)
+        z = round(float(element["z"]) * z_scale)
+
+        paste_x = x
+        paste_y = image_canvas.height - z - new_height
+
+        image_canvas.paste(img, (paste_x, paste_y), img)
+
+def build_canvas(): #TODO add a called_waas: list as a passed parameter
     global data
     output_path.mkdir(parents=True, exist_ok=True)
     waas: dict = data["waas"]
@@ -86,50 +147,10 @@ def build_canvas():
     start_image: Image.Image = Image.new(*blank_canvases["railcamp2_before"])
 
     parallax_images = scene_image_and_data["railcamp2_before"]["parallax2"]
-
-    scale = 0.34
-    current_x = 0
-
-    while current_x < start_image.width:
-        for img in parallax_images:
-            img_width, img_height = get_image_dimensions(img)
-
-            new_width = round(img_width * scale)
-            new_height = round(img_height * scale)
-
-            resized_img = img.convert("RGBA").resize((new_width, new_height))
-
-            tinted_img = Image.new("RGBA", resized_img.size, (180, 180, 180, 255))
-            tinted_img.putalpha(resized_img.getchannel("A"))
-
-            y = 403 - new_height
-
-            start_image.paste(tinted_img, (current_x, y), tinted_img)
-
-            current_x += new_width
-
     parallax1_images = scene_image_and_data["railcamp2_before"]["parallax1"]
 
-    scale = 0.30
-    current_x = 0
-
-    while current_x < start_image.width:
-        for img in parallax1_images:
-            img_width, img_height = get_image_dimensions(img)
-
-            new_width = round(img_width * scale)
-            new_height = round(img_height * scale)
-
-            resized_img = img.convert("RGBA").resize((new_width, new_height))
-
-            tinted_img = Image.new("RGBA", resized_img.size, (85, 85, 85, 255))
-            tinted_img.putalpha(resized_img.getchannel("A"))
-
-            y = 403 - new_height
-
-            start_image.paste(tinted_img, (current_x, y), tinted_img)
-
-            current_x += new_width
+    render_parallax("parallax2", parallax_images, start_image, 0.34)
+    render_parallax("parallax1", parallax1_images, start_image, 0.21)
 
     resized = test_img.resize((1024,173))
     for i in range(0, 5101, 1024):
@@ -143,19 +164,25 @@ def build_canvas():
     for x in range(0, start_image.width, horizon_img.width):
         start_image.paste(horizon_img, (x, horizon_y), horizon_img)
 
+    render_elements(
+        assets_images_and_data["railcamp2_before"],
+        start_image,
+        x_scale=1.30,
+        z_scale=0.60
+    )
+
     start_image.save(output_path / "railcamp2_before_test.png")
-    preview = start_image.crop((450, 0, 1470, 576))
+    preview = start_image.crop((0, 0, 1020, 576))
     preview.show()
 
-    parallax1_images = scene_image_and_data["railcamp2_before"]["parallax1"]
+    for name, element in assets_images_and_data["railcamp2_before"].items():
+        print(f"\nElement: {name}")
 
-    for i, img in enumerate(parallax1_images):
-        print(f"Parallax1 image {i}: {get_image_dimensions(img)}")
-
-    total_width = sum(img.width for img in parallax1_images)
-
-    print(f"Total parallax1 width: {total_width}")
-    print(f"Parallax1 scale: {start_image.width / total_width}")
+        for key, value in element.items():
+            if key == "image":
+                print(f"  Image dimensions: {get_image_dimensions(value)}")
+            else:
+                print(f"  {key}: {value}")
 
     #os.startfile(output_path)
 
